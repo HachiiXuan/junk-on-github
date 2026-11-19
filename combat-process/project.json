@@ -1,0 +1,11 @@
+{
+  "name": { "en": "Combat Process", "zh": "战斗进程" },
+  "desc": {
+    "en": "A colorful ASCII first-person climbing shooter: dash, five weapons, special waves and the Security Node boss. Runs directly in the browser.",
+    "zh": "彩色 ASCII 第一人称爬塔射击：冲刺、五种武器、特殊波次与「安全节点」BOSS，浏览器直接开玩。"
+  },
+  "tags": ["Three.js", "WebGL", "ASCII", "FPS"],
+  "category": "game",
+  "color": ["#7cffb2", "#5ff0ff"],
+  "order": 9
+}
