@@ -1,0 +1,11 @@
+{
+  "name": { "en": "Defense Protocol", "zh": "防御协议" },
+  "desc": {
+    "en": "A 2.5D top-down turret-defense shooter: five kinds of turrets, one shared money pool, and a central core to hold against endless waves. Online co-op for up to 4 players, playable on phones.",
+    "zh": "2.5D 俯视角塔防射击：五种炮台、共享资金池，守住中央核心抵挡无尽怪潮。支持最多 4 人联机，手机也能玩。"
+  },
+  "tags": ["Three.js", "WebGL", "Tower Defense", "Co-op"],
+  "category": "game",
+  "color": ["#2ee6ff", "#3b5bff"],
+  "order": 10
+}
