@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "RE-DEPLOY",
+    "zh": "再部署"
+  },
+  "desc": {
+    "en": "A single-page 3D space-opera battlefield FPS: survive a 2 m war machine, 60 allies, orbital artillery and two hover skills. Bilingual English / Chinese, no external assets.",
+    "zh": "可直接在浏览器运行的单页 3D 太空歌剧战场 FPS：在 2 米战争机甲、60 名友军、轨道炮击与两个悬浮技能之间反复再部署。支持中英双语，全部素材程序化生成。"
+  },
+  "tags": ["Three.js", "WebGL", "FPS"],
+  "category": "game",
+  "color": ["#ff5a3c", "#6ff2ff"],
+  "order": 12
+}

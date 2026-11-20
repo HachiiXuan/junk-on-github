@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05080d">
+<title>RE-DEPLOY // 再部署</title>
+<meta name="description" content="RE-DEPLOY / 再部署 — a single-page 3D space-opera battlefield FPS. Survive a war machine, 60 allies and orbital artillery. Bilingual English / Chinese.">
+<meta property="og:title" content="RE-DEPLOY / 再部署">
+<meta property="og:description" content="A single-page 3D space-opera battlefield FPS with a 2 m war machine, 60 allies and orbital artillery.">
+<meta property="og:type" content="website">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23060a10' stroke='%236ff2ff' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%236ff2ff' stroke-opacity='.45' stroke-width='1'/%3E%3Ccircle cx='32' cy='32' r='6' fill='none' stroke='%236ff2ff' stroke-opacity='.3'/%3E%3Cpath d='M32 32L52 14' stroke='%23ffb454' stroke-width='2'/%3E%3Ccircle cx='46' cy='26' r='3' fill='%236dffa8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ 3D VIEW ============ -->
+  <canvas id="scene" aria-label="battlefield"></canvas>
+
+  <!-- ============ SCREEN FX ============ -->
+  <div id="fx">
+    <div class="fx-scanlines"></div>
+    <div class="fx-vignette"></div>
+    <div class="fx-grain"></div>
+    <div id="damageFlash"></div>
+    <div id="lowHealth"></div>
+    <div id="speedLines"></div>
+    <div id="scope">
+      <div class="scope-mask"></div>
+      <div class="scope-reticle">
+        <i class="s-h"></i><i class="s-v"></i><i class="s-mil"></i><i class="s-mil2"></i>
+        <span class="scope-range">M-99 // 6.0×</span>
+        <span class="scope-wind">LAT 0.3 · RNG 840M</span>
+      </div>
+    </div>
+    <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
+  </div>
+
+  <!-- ============ ENEMY MARKER ============ -->
+  <svg id="markerLayer" width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <g id="enemyMarker" class="enemy-marker">
+      <g class="diamond">
+        <path d="M50 8 L58 22" />
+        <path d="M58 22 L70 30" />
+        <path d="M70 30 L78 44" />
+        <path d="M78 44 L66 50" />
+        <path d="M66 50 L78 56" />
+        <path d="M78 56 L70 70" />
+        <path d="M70 70 L58 78" />
+        <path d="M58 78 L50 92" />
+        <path d="M50 92 L42 78" />
+        <path d="M42 78 L30 70" />
+        <path d="M30 70 L22 56" />
+        <path d="M22 56 L34 50" />
+        <path d="M34 50 L22 44" />
+        <path d="M22 44 L30 30" />
+        <path d="M30 30 L42 22" />
+        <path d="M42 22 L50 8" />
+      </g>
+      <circle class="marker-core" cx="50" cy="50" r="1.1" />
+      <path class="marker-ticks" d="M50 42v3 M50 55v3 M42 50h3 M55 50h3" />
+    </g>
+    <g id="enemyArrow" class="enemy-arrow">
+      <path class="arrow-head" d="M50 0 L60 16 L50 12 L40 16 Z" />
+      <path class="arrow-stem" d="M50 10 L50 26" />
+    </g>
+  </svg>
+
+  <!-- ============ HUD ============ -->
+  <div id="hud" class="hud is-hidden">
+    <div class="hud-frame">
+      <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
+    </div>
+
+    <!-- top left : squad / sector -->
+    <div class="hud-top-left">
+      <div class="squad-line">
+        <span class="live-dot"></span>
+        <span class="label" data-en="FRIENDLY" data-zh="友军">友军</span><b id="allyCount">60</b><span class="dim">/ <span id="allyMax">60</span></span>
+        <span class="sep"></span>
+        <span class="label" data-en="SECTOR" data-zh="战区">战区</span><b>A-9</b>
+        <span class="sep"></span>
+        <span class="label" data-en="CYCLE" data-zh="循环">循环</span><b id="redeployCount">01</b>
+      </div>
+      <div class="squad-sub" data-en="ECHO COMPANY · LOST FRONT" data-zh="回声连 · 遗落战线">ECHO COMPANY · 遗落战线</div>
+    </div>
+
+    <!-- top center : compass -->
+    <div id="compass" class="compass">
+      <div class="compass-window">
+        <div class="compass-tape" id="compassTape"></div>
+      </div>
+      <div class="compass-needle"></div>
+      <div class="compass-read"><b id="headingDeg">000</b><span>°</span></div>
+    </div>
+
+    <!-- top right : threat -->
+    <div class="hud-top-right">
+      <div class="threat-line"><span class="threat-dot"></span><span class="label" data-en="THREAT" data-zh="威胁">威胁</span><b class="threat-word" data-en="EXTINCTION" data-zh="灭绝级">灭绝级</b></div>
+      <div class="threat-sub" data-en="TARGET // WALKER-CLASS WARFORM" data-zh="目标 // 步行机甲级战争机体">TARGET // WALKER-CLASS WARFORM</div>
+    </div>
+
+    <!-- objective -->
+    <div id="mission" class="mission is-hidden">
+      <div class="mission-head"><span class="mission-node" data-en="MISSION NODE 01" data-zh="任务节点 01">任务节点 01</span><span class="mission-code" data-en="// GRID DEFENSE" data-zh="// 电网防御">// GRID DEFENSE</span></div>
+      <div class="mission-name" data-en="GRID BATTERY · DEFENSE PROTOCOL" data-zh="电磁电池组 · 防御协议">电磁电池组 · 防御协议</div>
+      <div class="mission-row">
+        <span class="mission-timer" id="missionTimer">00:30</span>
+        <div class="mission-bars">
+          <div class="mission-bar"><i id="missionProgress"></i></div>
+          <div class="mission-bar battery"><i id="batteryBar"></i></div>
+        </div>
+        <span class="mission-batt-label" id="batteryLabel">电池 100%</span>
+      </div>
+    </div>
+
+    <!-- left vitals -->
+    <section id="vitals" class="panel vitals">
+      <div class="panel-tag" data-en="VITALS" data-zh="生命体征 / VITALS">生命体征 / VITALS</div>
+      <div class="hp-num-wrap"><span id="hpNum">100</span><span class="hp-max">/100</span></div>
+      <div class="hp-track">
+        <div class="hp-fill" id="hpFill"></div>
+        <div class="hp-ghost" id="hpGhost"></div>
+        <div class="hp-ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="vitals-foot"><span id="hpState" data-en="STABLE" data-zh="稳定">稳定</span></div>
+      <div class="vitals-ecg"><svg viewBox="0 0 120 24" preserveAspectRatio="none"><path d="M0 12h18l4-7 5 15 5-12 4 4h16l3-4 4 8 4-8 3 4h54" /></svg></div>
+    </section>
+
+    <!-- right armory -->
+    <section id="armory" class="panel armory">
+      <div class="panel-tag armory-tag" data-en="ARMORY" data-zh="军械 / ARMORY">军械 / ARMORY</div>
+      <div id="weaponSlots" class="weapon-slots"></div>
+      <div class="weapon-readout">
+        <div class="weapon-main">
+          <div class="weapon-name" id="weaponName" data-en="VK-77 Assault Rifle" data-zh="VK-77 突击步枪">VK-77 突击步枪</div>
+          <div class="weapon-mode" id="weaponMode" data-en="Full-auto · 5.56 AP" data-zh="全自动 · 5.56 AP">全自动 · 5.56 AP</div>
+        </div>
+        <div class="ammo">
+          <b id="ammoMag">30</b><span class="slash">/</span><span id="ammoReserve">180</span>
+        </div>
+      </div>
+      <div class="reload-track"><i id="reloadFill"></i></div>
+      <div class="armory-foot"><span id="weaponHint" data-en="LMB Fire · R Reload · Wheel Switch" data-zh="LMB 射击 · R 装填 · 滚轮换枪">LMB 射击 · R 装填 · 滚轮换枪</span><span id="turretAmmo" class="turret-ammo is-hidden">MG · ∞</span></div>
+    </section>
+
+    <!-- interaction -->
+    <div id="interact" class="interact is-hidden">
+      <span class="keycap">E</span>
+      <span class="interact-text" id="interactText" data-en="Mount turret" data-zh="进入炮台">进入炮台</span>
+    </div>
+
+    <!-- subtitle / radio -->
+    <div id="subtitle" class="subtitle is-hidden">
+      <span class="subtitle-speaker" id="subtitleSpeaker" data-en="COMMAND" data-zh="指挥部">指挥部</span>
+      <span class="subtitle-text" id="subtitleText"></span>
+    </div>
+
+    <!-- events log -->
+    <div id="events" class="events"></div>
+
+    <!-- crosshair -->
+    <div id="crosshair" class="crosshair">
+      <i class="ch t"></i><i class="ch b"></i><i class="ch l"></i><i class="ch r"></i>
+      <i class="ch-dot"></i>
+    </div>
+
+    <!-- toast -->
+    <div id="toast" class="toast is-hidden"><span id="toastText"></span></div>
+
+    <!-- debug -->
+    <aside id="debug" class="debug is-hidden">
+      <div class="debug-head"><span data-en="WARFORM TELEMETRY" data-zh="战争机甲遥测">WARFORM TELEMETRY</span><span class="debug-key">P</span></div>
+      <div class="debug-body" id="debugBody"></div>
+    </aside>
+
+    <div class="hud-bottom-hint" id="controlHint" data-en="WASD Move · SHIFT Sprint · SPACE Jump · E Interact · P Telemetry" data-zh="WASD 移动 · SHIFT 冲刺 · 空格 跳跃 · E 交互 · P 机甲遥测">WASD 移动 · SHIFT 冲刺 · 空格 跳跃 · E 交互 · P 机甲遥测</div>
+  </div>
+
+  <!-- ============ CINEMATIC ============ -->
+  <div id="cinematic" class="cinematic is-hidden">
+    <div class="cine-bar top"></div>
+    <div class="cine-bar bottom"></div>
+    <div class="cine-copy">
+      <div class="cine-kicker" id="cineKicker" data-en="REDEPLOY PROTOCOL" data-zh="再部署协议">再部署协议</div>
+      <div class="cine-title" id="cineTitle" data-en="DROP POD DEPLOYMENT" data-zh="空降仓投放">空降仓投放</div>
+      <div class="cine-sub" id="cineSub" data-en="DROP POD · ATMOSPHERIC ENTRY" data-zh="DROP POD · 大气层突入">DROP POD · 大气层突入</div>
+      <div class="cine-progress"><i id="cineProgress"></i></div>
+    </div>
+    <div class="cine-telemetry" id="cineTelemetry">
+      <span>ALT <b id="cineAlt">1200</b>M</span>
+      <span>VEL <b>184</b>M/S</span>
+      <span>HULL <b>98%</b></span>
+    </div>
+  </div>
+
+  <!-- ============ DEATH ============ -->
+  <div id="death" class="death is-hidden">
+    <div class="death-static"></div>
+    <div class="death-copy">
+      <div class="death-kicker" data-en="SIGNAL LOST" data-zh="信号中断">SIGNAL LOST</div>
+      <div class="death-title" data-text="SIGNAL LOST" data-en="SIGNAL LOST" data-zh="信号中断" data-text-en="SIGNAL LOST" data-text-zh="信号中断">SIGNAL LOST</div>
+      <div class="death-sub" data-en="VITALS FLATLINED · REDEPLOY PROTOCOL" data-zh="生命信号中断 · 再部署协议启动">VITALS FLATLINED · REDEPLOY PROTOCOL</div>
+      <div class="death-count"><span id="deathTimer">2.0</span><span class="death-unit">S</span></div>
+    </div>
+  </div>
+
+  <!-- ============ PAUSE ============ -->
+  <div id="pause" class="pause is-hidden">
+    <div class="pause-card">
+      <div class="pause-kicker" data-en="TACTICAL LINK SUSPENDED" data-zh="战术链路已暂停">TACTICAL LINK SUSPENDED</div>
+      <h2 data-en="PAUSED" data-zh="已暂停">已暂停</h2>
+      <p class="pause-desc" data-en="Pointer released. Return to the battlefield to continue." data-zh="鼠标指针已释放。返回战场以继续作战。">鼠标指针已释放。返回战场以继续作战。</p>
+      <div class="pause-controls">
+        <div><span class="kc">WASD</span><span data-en="Move" data-zh="移动">移动</span></div>
+        <div><span class="kc">SHIFT</span><span data-en="Sprint" data-zh="冲刺">冲刺</span></div>
+        <div><span class="kc">SPACE</span><span data-en="Jump" data-zh="跳跃">跳跃</span></div>
+        <div><span class="kc">LMB</span><span data-en="Fire" data-zh="射击">射击</span></div>
+        <div><span class="kc">RMB</span><span data-en="Toggle aim / scope" data-zh="切换瞄准 / 倍镜">切换瞄准 / 倍镜</span></div>
+        <div><span class="kc">R</span><span data-en="Reload" data-zh="装填">装填</span></div>
+        <div><span class="kc">1-4 / WHEEL</span><span data-en="Switch weapon" data-zh="切换武器">切换武器</span></div>
+        <div><span class="kc">E</span><span data-en="Interact / turret" data-zh="交互 / 炮台">交互 / 炮台</span></div>
+        <div><span class="kc">P</span><span data-en="Warform telemetry" data-zh="机甲遥测">机甲遥测</span></div>
+        <div><span class="kc">M</span><span data-en="Mute" data-zh="静音">静音</span></div>
+      </div>
+      <div class="pause-settings">
+        <span class="setting-label" data-en="MOUSE SENSITIVITY" data-zh="鼠标灵敏度">MOUSE SENSITIVITY</span>
+        <button id="sensDown" class="sens-btn" aria-label="Decrease sensitivity">−</button>
+        <b id="sensValue">1.00</b>
+        <button id="sensUp" class="sens-btn" aria-label="Increase sensitivity">+</button>
+        <span class="setting-step" data-en="STEP 0.05" data-zh="步长 0.05">STEP 0.05</span>
+      </div>
+      <button id="resumeBtn" class="resume-btn"><span data-en="RETURN TO BATTLE" data-zh="返回战场">返回战场</span> <span data-en="CLICK TO ENGAGE" data-zh="点击继续">CLICK TO ENGAGE</span></button>
+      <div class="pause-foot">
+        <button id="muteBtn" class="ghost-btn">AUDIO: ON</button>
+        <button class="ghost-btn lang-toggle-inline" data-lang-toggle>EN / 中文</button>
+        <span data-en="ESC RELEASES POINTER" data-zh="ESC 释放指针">ESC 释放指针</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FADE / FLASH ============ -->
+  <div id="fade" class="fade"></div>
+  <div id="flash" class="flash"></div>
+
+  <!-- ============ RADAR / TITLE ============ -->
+  <div id="radar" class="radar-screen">
+    <div class="radar-noise"></div>
+    <div class="radar-frame">
+      <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
+    </div>
+
+    <button class="lang-toggle radar-lang" data-lang-toggle aria-label="Language">EN / 中文</button>
+
+    <header class="brand">
+      <div class="brand-kicker"><span class="live-dot"></span> <span data-en="DEEP ORBIT COMMAND · 7TH FLEET · LOST FRONT" data-zh="深轨指挥部 · 第七舰队 · 遗落战线">DEEP ORBIT COMMAND · 第七舰队 · 遗落战线</span></div>
+      <h1 class="brand-title">RE<span>—</span>DEPLOY</h1>
+      <div class="brand-cn" data-en="REDEPLOY" data-zh="再 部 署">再 部 署</div>
+      <div class="brand-rule"><i></i><span data-en="BATTLEFIELD RECOVERY PROTOCOL" data-zh="战区回收协议">BATTLEFIELD RECOVERY PROTOCOL / 战区回收协议</span><i></i></div>
+    </header>
+
+    <aside class="radar-telemetry left">
+      <div class="tele-block">
+        <span class="tele-k" data-en="ORBIT" data-zh="轨道">ORBIT</span><b>KEPLER-9C</b>
+        <span class="tele-k" data-en="SECTOR" data-zh="扇区">SECTOR</span><b>A-9 / ASH BASIN</b>
+        <span class="tele-k" data-en="ATMO" data-zh="大气">ATMO</span><b data-en="0.82 ATM · TOXIC" data-zh="0.82 ATM · 剧毒">0.82 ATM · 剧毒</b>
+      </div>
+      <div class="tele-block dim">
+        <span data-en="WAR DAY // 4,712" data-zh="战争持续 // 第 4712 日">战争持续 // 第 4712 日</span>
+        <span data-en="ORBITAL DEBRIS // DANGEROUS" data-zh="轨道残骸密度 // 危险">轨道残骸密度 // 危险</span>
+        <span data-en="EXFIL WINDOW // CLOSED" data-zh="撤离窗口 // 已关闭">撤离窗口 // 已关闭</span>
+      </div>
+      <div class="tele-scan" id="teleScan" data-en="Scanning…" data-zh="扫描中…">扫描中…</div>
+    </aside>
+
+    <aside class="radar-telemetry right">
+      <div class="tele-block">
+        <span class="tele-k" data-en="CONTACTS" data-zh="接触">CONTACTS</span><b id="contactCount">04</b>
+        <span class="tele-k" data-en="HOSTILE" data-zh="敌对">HOSTILE</span><b class="danger" data-en="01 · UNKNOWN" data-zh="01 · 未识别">01 · 未识别</b>
+        <span class="tele-k" data-en="FRIENDLY" data-zh="友军">FRIENDLY</span><b data-en="03 · KIA" data-zh="03 · 阵亡">03 · 阵亡</b>
+      </div>
+      <div class="tele-block dim">
+        <span data-en="SURFACE TEMP // -42°C" data-zh="地表温度 // -42°C">地表温度 // -42°C</span>
+        <span data-en="WIND // 37 M/S NW" data-zh="风速 // 37 M/S 西北">风速 // 37 M/S 西北</span>
+        <span data-en="SIGNAL DELAY // 0.4 S" data-zh="信号延迟 // 0.4 S">信号延迟 // 0.4 S</span>
+      </div>
+      <div class="tele-wave" aria-hidden="true">
+        <svg viewBox="0 0 120 34" preserveAspectRatio="none"><path d="M0 17h10l3-9 4 18 4-14 3 5h12l3-6 4 12 3-9 3 3h15l2-4 3 8 3-6 3 2h35"/></svg>
+      </div>
+    </aside>
+
+    <div class="radar-stage">
+      <div class="radar-shell">
+        <div class="radar-grid-letter" aria-hidden="true">
+          <span>N</span><span>E</span><span>S</span><span>W</span>
+        </div>
+        <div class="radar">
+          <div class="radar-face"></div>
+          <div class="radar-rings"><i></i><i></i><i></i><i></i></div>
+          <div class="radar-axes"><i class="ax-h"></i><i class="ax-v"></i><i class="ax-d1"></i><i class="ax-d2"></i></div>
+          <div class="radar-sweep"></div>
+          <div class="radar-sweep-glow"></div>
+          <div class="radar-contacts" id="radarContacts"></div>
+          <div class="radar-center"><i></i></div>
+          <div class="radar-range" data-en="RANGE 800M" data-zh="范围 800M">RANGE 800M</div>
+          <div class="radar-mode" data-en="PASSIVE SCAN" data-zh="被动扫描">PASSIVE SCAN</div>
+        </div>
+        <div class="radar-ping" aria-hidden="true"><i></i><i></i></div>
+      </div>
+
+      <div class="radar-hint" id="radarHint">
+        <div class="hint-line">
+          <span class="hint-pulse"></span>
+          <span id="hintMain" data-en="Synchronizing battlefield terrain…" data-zh="正在同步战场地形数据…">正在同步战场地形数据…</span>
+        </div>
+        <div class="hint-sub" id="hintSub" data-en="Click the green beacon · Execute solo drop" data-zh="点击绿色信标 · 执行单人空降">点击绿色信标以执行单人空降</div>
+        <div class="hint-audio" id="hintAudio" data-en="Audio offline · Click anywhere to wake" data-zh="音频系统待机 · 点击任意处唤醒">音频系统待机 · 点击任意处唤醒</div>
+      </div>
+    </div>
+
+    <footer class="radar-footer">
+      <div class="foot-left"><span class="live-dot"></span> <span data-en="UPLINK STABLE // DATA LINK 98.2%" data-zh="上行稳定 // 数据链 98.2%">UPLINK STABLE // 数据链 98.2%</span></div>
+      <div class="foot-center"><span data-en="MOVE" data-zh="移动">MOVE</span>WASD<span>·</span><span data-en="FIRE" data-zh="射击">FIRE</span>LMB<span>·</span><span data-en="AIM" data-zh="瞄准">AIM</span>RMB<span>·</span><span data-en="INTERACT" data-zh="交互">INTERACT</span>E</div>
+      <div class="foot-right"><span id="buildState">BOOTING</span> · v1.0</div>
+    </footer>
+
+    <div class="boot-scan" id="bootScan">
+      <div class="boot-scan-line"></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="lib/three.global.js"></script>
+<script src="js/util.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/world.js"></script>
+<script src="js/mech.js"></script>
+<script src="js/soldiers.js"></script>
+<script src="js/player.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
