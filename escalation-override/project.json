@@ -1,0 +1,11 @@
+{
+  "name": { "en": "Escalation Override", "zh": "态势失控" },
+  "desc": {
+    "en": "A Three.js desert mass-battle theater: three factions, five escalation levels, tactical support, and a deployable first-person observer.",
+    "zh": "Three.js 沙漠大规模战场：三个派系、五级态势、战术支援与可部署的第一人称观察员。"
+  },
+  "tags": ["Three.js", "WebGL", "Mass Battle", "Simulation"],
+  "category": "game",
+  "color": ["#ff9d45", "#8b5cf6"],
+  "order": 10
+}

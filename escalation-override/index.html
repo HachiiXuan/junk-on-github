@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Escalation Override · Desert Theater 03</title>
+<meta name="description" content="A Three.js desert mass-battle theater: three factions, five escalation levels and more than ten thousand soldiers.">
+<meta property="og:title" content="Escalation Override · Desert Theater 03">
+<meta property="og:description" content="A Three.js desert mass-battle theater: three factions, five escalation levels and more than ten thousand soldiers.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/styles.css">
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="grain"></div>
+<div id="vignette"></div>
+
+<!-- ============================ HUD ============================ -->
+<div id="hud" aria-hidden="true">
+
+  <header class="brand">
+    <div class="brand-mark"><span></span><span></span><span></span></div>
+    <div class="brand-text">
+      <div class="brand-en">ESCALATION <b>OVERRIDE</b></div>
+      <div class="brand-cn" data-i18n="brand.sub" data-i18n-html>DESERT THEATER <i>/ SECTOR 03</i></div>
+    </div>
+  </header>
+
+  <div class="readout" id="readout">
+    <div class="ro-item"><span data-i18n="hud.total">COMBATANTS</span><b id="ro-total">0</b></div>
+    <div class="ro-item sec"><span data-i18n="hud.sec">SECURITY</span><b id="ro-sec">0</b></div>
+    <div class="ro-item reb"><span data-i18n="hud.reb">REBELS</span><b id="ro-reb">0</b></div>
+    <div class="ro-item void"><span data-i18n="hud.void">VOIDBORN</span><b id="ro-void">0</b></div>
+    <div class="ro-item dim"><span>FPS</span><b id="ro-fps">--</b></div>
+  </div>
+
+  <!-- escalation rail, right side -->
+  <aside id="situation">
+    <div class="sit-head">ESCALATION</div>
+    <div class="sit-big"><span id="level-num">I</span><em data-i18n="hud.levelUnit">LV</em></div>
+    <div class="sit-name" id="level-name">Patrol Contact</div>
+    <div class="sit-rail">
+      <div class="sit-fill" id="sit-fill"></div>
+      <div class="sit-ticks" id="sit-ticks"></div>
+    </div>
+    <div class="sit-foot"><span id="level-mode" data-i18n="hud.auto">AUTO ESCALATION</span><b id="level-timer">00:45</b></div>
+  </aside>
+
+  <!-- command panel, left side, hidden initially -->
+  <aside id="panel" aria-hidden="true">
+    <div class="panel-head">
+      <div class="panel-title"><i></i><span data-i18n="hud.panelTitle">TACTICAL COMMAND</span></div>
+      <button class="icon-btn" id="panel-close" title="Close (Tab)" data-i18n-title="hud.closeTitle">✕</button>
+    </div>
+    <div class="panel-scroll">
+
+      <section class="p-sec">
+        <div class="p-label"><span data-i18n="panel.situation">SITUATION</span><em>ESCALATION</em></div>
+        <div class="seg" id="mode-seg">
+          <button data-mode="auto" class="on" data-i18n="panel.auto">AUTO</button>
+          <button data-mode="manual" data-i18n="panel.manual">MANUAL</button>
+        </div>
+        <div class="lvl-grid" id="level-buttons">
+          <button data-level="1"><b>I</b><span>PATROL</span></button>
+          <button data-level="2"><b>II</b><span>SEARCH</span></button>
+          <button data-level="3"><b>III</b><span>REGIMENT</span></button>
+          <button data-level="4"><b>IV</b><span>SUPPORT</span></button>
+          <button data-level="5"><b>V</b><span>OVERRIDE</span></button>
+        </div>
+        <div class="p-note" data-i18n="panel.situationNote">Manual override changes theater intensity immediately; over-cap units are not removed.</div>
+      </section>
+
+      <section class="p-sec">
+        <div class="p-label"><span data-i18n="panel.force">FORCE CONTROL</span><em>FORCE</em></div>
+        <div class="slider-row"><label for="pop-limit" data-i18n="panel.popLimit">POPULATION CAP</label><b id="pop-limit-val">22000</b></div>
+        <input class="range" type="range" id="pop-limit" min="100" max="22000" step="100" value="22000">
+        <label class="switch"><input type="checkbox" id="spawn-toggle" checked><span class="track"></span><span data-i18n="panel.spawn">CONTINUOUS REINFORCEMENTS</span></label>
+        <label class="switch"><input type="checkbox" id="sound-toggle" checked><span class="track"></span><span data-i18n="panel.audio">BATTLE AUDIO</span></label>
+        <label class="switch" title="60 Hz simulation" data-i18n-title="panel.detailNote"><input type="checkbox" id="detail-toggle" checked><span class="track"></span><span data-i18n="panel.detail">DETAIL MODE</span></label>
+        <div class="quality-status on" id="quality-status">DETAIL · 60 HZ</div>
+      </section>
+
+      <section class="p-sec">
+        <div class="p-label"><span data-i18n="panel.observer">OBSERVER</span><em>OBSERVER</em></div>
+        <button class="wide-btn" id="deploy-btn"><b data-i18n="panel.deploy">DEPLOY TO GROUND</b><span>V</span></button>
+        <div class="p-note" data-i18n="panel.observerNote">Unarmed. Allied with Security; the other factions will attack you.</div>
+        <button class="wide-btn ghost" id="focus-btn"><b data-i18n="panel.focus">RETURN TO THEATER CENTER</b><span>F</span></button>
+      </section>
+
+      <section class="p-sec">
+        <div class="p-label"><span data-i18n="panel.theater">THEATER</span><em>THEATER</em></div>
+        <div class="faction-list" id="faction-list"></div>
+        <div class="p-note" id="support-status">TACTICAL SUPPORT: NOT DEPLOYED</div>
+      </section>
+
+    </div>
+    <div class="panel-foot">ESCALATION OVERRIDE · TACTICAL LINK</div>
+  </aside>
+
+  <button id="panel-open" title="Command panel (Tab)" data-i18n-title="hud.openTitle">
+    <span class="po-lines"><i></i><i></i><i></i></span>
+    <b data-i18n="hud.command">COMMAND</b>
+  </button>
+
+</div>
+
+<button id="lang-toggle" class="lang-en" title="Switch language" data-i18n-title="hud.langTitle" aria-label="Switch language">
+  <b>EN</b><i>/</i><span>中</span>
+</button>
+
+<!-- ============================ INTRO ============================ -->
+
+  <div class="hint" id="hint">
+    <span data-i18n="hint.move" data-i18n-html><b>WASD</b> PAN</span>
+    <span data-i18n="hint.zoom" data-i18n-html><b>WHEEL</b> ZOOM</span>
+    <span data-i18n="hint.rotate" data-i18n-html><b>Q / E</b> ROTATE</span>
+    <span data-i18n="hint.orbit" data-i18n-html><b>RIGHT-DRAG</b> ORBIT</span>
+    <span data-i18n="hint.panel" data-i18n-html><b>TAB</b> COMMAND</span>
+    <span data-i18n="hint.deploy" data-i18n-html><b>V</b> DEPLOY</span>
+  </div>
+
+  <div class="player-hud" id="player-hud">
+    <div class="ph-name"><span data-i18n="hud.observer">OBSERVER</span> · <i>OBSERVER-01</i></div>
+    <div class="ph-bar"><div id="player-hp-fill"></div></div>
+    <div class="ph-num"><b id="player-hp">500</b> / 500</div>
+    <div class="ph-state" id="player-state">SECURITY ALLY · UNARMED</div>
+  </div>
+
+  <div class="crosshair" id="crosshair"></div>
+
+  <div class="toast" id="toast">
+    <div class="toast-k" data-i18n="hud.toastK">ESCALATION LEVEL</div>
+    <div class="toast-v" id="toast-v">I</div>
+    <div class="toast-n" id="toast-n">Patrol Contact</div>
+  </div>
+
+  <div class="death" id="death">
+    <div class="death-k" data-i18n="hud.deathK">OBSERVER DOWN</div>
+    <div class="death-n"><span data-i18n="hud.redeploy">REDEPLOY IN</span> <b id="death-timer">6</b></div>
+  </div>
+
+  <div class="support-banner" id="support-banner">
+    <div class="sb-line"></div>
+    <div class="sb-text" id="support-text">TACTICAL SUPPORT DEPLOYED</div>
+    <div class="sb-line"></div>
+  </div>
+
+</div>
+
+<!-- ============================ INTRO ============================ -->
+<div id="intro">
+  <div class="intro-shade"></div>
+  <div class="intro-inner">
+    <div class="intro-top">
+      <div class="intro-code">DSH // THEATER SIMULATION 03</div>
+      <div class="intro-status"><i></i><span data-i18n="intro.status">LINK STABLE</span></div>
+    </div>
+    <div class="intro-mid">
+      <div class="intro-kicker">MASS-BATTLE THEATER</div>
+      <h1>ESCALATION<br><span>OVERRIDE</span></h1>
+      <div class="intro-cn" data-i18n="intro.cn">DESERT THEATER 03</div>
+      <p class="intro-brief" data-i18n="intro.brief" data-i18n-html>
+        Three factions meet in a cloudless desert noon. The situation only escalates —<br>
+        from patrol contact to a ten-thousand-strong melee, then tactical support rains down.<br>
+        <b>You have no weapon.</b> Watch, or step inside.
+      </p>
+      <div class="intro-factions" id="intro-factions"></div>
+      <button id="start"><span data-i18n="intro.enter">ENTER THEATER</span><em data-i18n="intro.enterSub">进 入 战 场</em></button>
+      <div class="intro-keys" data-i18n="intro.keys" data-i18n-html>
+        <span><b>WASD</b> PAN</span><span><b>WHEEL</b> ZOOM</span><span><b>Q/E</b> ROTATE</span><span><b>TAB</b> COMMAND</span><span><b>V</b> DEPLOY OBSERVER</span>
+      </div>
+    </div>
+    <div class="intro-bottom">
+      <span data-i18n="intro.bottom1">DESERT FRONT · NOON</span>
+      <span data-i18n="intro.bottom2">3 FACTIONS · 5 ESCALATION LEVELS · 10,000+ COMBATANTS</span>
+      <span data-i18n="intro.bottom3">WEB AUDIO SYNTHESIS</span>
+    </div>
+  </div>
+</div>
+
+<div id="loader"><div class="loader-text" data-i18n="loader.text" data-i18n-html>GENERATING THEATER<i>正在生成战区</i></div><div class="loader-bar"><i></i></div></div>
+
+<script>
+  if (location.protocol === 'file:') {
+    document.addEventListener('DOMContentLoaded', () => {
+      const loader = document.getElementById('loader');
+      if (loader) {
+        loader.innerHTML = '<div style="max-width:560px;padding:24px;color:#e8d9b8;font:13px/1.8 system-ui,sans-serif;text-align:center">' +
+          '<b style="font-size:16px;letter-spacing:.2em">需要通过 HTTP 服务器打开 / OPEN VIA HTTP</b><br><br>' +
+          '浏览器不允许从 file:// 加载 ES Module。 / Browsers block ES modules over file://.<br>' +
+          '本地预览 / Local preview: <code style="color:#ffc76a">_dev/start.cmd</code><br>' +
+          'GitHub Pages 部署后直接访问网页即可 / GitHub Pages needs no server.<br><br>' +
+          '<code style="color:#7fd4ff">http://127.0.0.1:8123/</code>' +
+          '</div>';
+        loader.classList.remove('gone');
+      }
+    });
+  }
+</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
