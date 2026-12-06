@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#04060b" />
+<meta name="description" content="A multi-ball hydraulic press experiment, in flat 2D or inside a transparent 3D glass chamber." />
+<meta name="robots" content="index, follow" />
+<title>Ball Hydraulic Press · 2D / 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a1119'/%3E%3Cpath d='M7 6h4v20H7zM21 6h4v20h-4z' fill='%23375070'/%3E%3Cpath d='M6 6h20v3H6z' fill='%236b8bb5'/%3E%3Ccircle cx='16' cy='23' r='3.2' fill='%2334d399'/%3E%3Cpath d='M13 11h6v3h-6z' fill='%239db2cf'/%3E%3C/svg%3E" />
+
+<link rel="stylesheet" href="./css/app.css" />
+<link rel="stylesheet" href="./css/game.css" />
+</head>
+<body>
+<div class="app is-chooser" id="app">
+
+  <section class="game" id="game">
+    <header class="gamebar" id="gamebar">
+      <div class="game-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <path d="M4 3v18M20 3v18M3 3h18v2H3zM10 6h4v3h-4z"/>
+            <path d="M9 13h6v2H9z" fill="currentColor" stroke="none"/>
+            <circle cx="12" cy="19" r="1.7" fill="#34d399" stroke="none"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name" data-i18n="brand">BALL HYDRAULIC PRESS</span>
+          <span class="brand-sub" data-i18n="brand.sub">MULTI-BALL CRUSH LAB</span>
+        </span>
+      </div>
+
+      <div class="game-title">
+        <span class="game-dot" aria-hidden="true"></span>
+        <span id="modeLabel">SELECT CHAMBER</span>
+      </div>
+
+      <div class="gamebar-actions">
+        <button type="button" class="text-btn mode-btn" id="modeBtn" aria-label="Open mode selection" data-i18n-aria="game.modeSelectAria">
+          <span class="mode-btn-icon" aria-hidden="true">▤</span>
+          <span data-i18n="game.modeSelect">Mode</span>
+        </button>
+
+        <button type="button" class="icon-btn sound-btn" id="soundBtn" aria-pressed="false" aria-label="Sound on" title="Sound on">
+          <svg class="ic ic-sound" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M4 9.2v5.6h3.6L13 19V5L7.6 9.2H4z" fill="currentColor"/>
+            <path d="M16.2 8.4a5 5 0 0 1 0 7.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M18.7 6.2a8 8 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".65"/>
+          </svg>
+          <svg class="ic ic-mute" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M4 9.2v5.6h3.6L13 19V5L7.6 9.2H4z" fill="currentColor"/>
+            <path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <div class="lang-switch compact" role="group" aria-label="Language" data-i18n-aria="top.langAria">
+          <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang="zh" aria-pressed="false">中文</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="gamebody">
+      <div class="stagewrap" id="stagewrap" tabindex="-1" aria-label="Play area" data-i18n-aria="game.stageAria">
+        <canvas id="cv2d" class="stage-layer" aria-hidden="true"></canvas>
+        <div id="stage3d" class="stage-layer stage-3d"></div>
+
+        <div class="stage-badge" id="stageBadge">2D · FLAT LAB</div>
+        <p class="stage-hint" id="stageHint"></p>
+
+        <!-- In-game mode selection: styled like the machine console, no image cards. -->
+        <div class="mode-chooser" id="modeChooser">
+          <div class="mode-console" role="dialog" aria-labelledby="chooserTitle">
+            <div class="console-hazard" aria-hidden="true"></div>
+            <div class="console-bar">
+              <span class="console-led" id="chooserLed" aria-hidden="true"></span>
+              <span class="console-code">BHP · CONTROL DECK</span>
+              <span class="console-status" id="chooserStatus">STANDBY</span>
+            </div>
+
+            <div class="console-body">
+              <p class="chooser-kicker" data-i18n="chooser.kicker">SELECT CHAMBER</p>
+              <h1 id="chooserTitle" data-i18n="chooser.title">Start the hydraulic test.</h1>
+              <p class="chooser-lead" data-i18n="chooser.lead">Same simulation, two chambers. Pick one to load the press.</p>
+
+              <div class="chamber-grid" role="group" aria-label="Chamber mode">
+                <button type="button" class="chamber-switch" id="mode2dBtn" data-mode="2d">
+                  <span class="chamber-head">
+                    <span class="chamber-code">02</span>
+                    <span class="chamber-led" aria-hidden="true"></span>
+                    <span class="chamber-tag" data-i18n="chooser.tag2d">CANVAS</span>
+                    <span class="chamber-current" data-i18n="chooser.current">CURRENT</span>
+                  </span>
+                  <span class="chamber-name" data-i18n="chooser.2dName">FLAT LAB</span>
+                  <span class="chamber-desc" data-i18n="chooser.2dDesc">Original canvas crush chamber with the desktop side console.</span>
+                  <span class="chamber-action"><span data-i18n="chooser.enter2d">RUN 2D</span><span aria-hidden="true">→</span></span>
+                </button>
+
+                <button type="button" class="chamber-switch" id="mode3dBtn" data-mode="3d">
+                  <span class="chamber-head">
+                    <span class="chamber-code">03</span>
+                    <span class="chamber-led led-blue" aria-hidden="true"></span>
+                    <span class="chamber-tag" data-i18n="chooser.tag3d">THREE.JS</span>
+                    <span class="chamber-current" data-i18n="chooser.current">CURRENT</span>
+                  </span>
+                  <span class="chamber-name" data-i18n="chooser.3dName">GLASS CHAMBER</span>
+                  <span class="chamber-desc" data-i18n="chooser.3dDesc">True 3D machine, glass containment and orbitable camera.</span>
+                  <span class="chamber-action"><span data-i18n="chooser.enter3d">RUN 3D</span><span aria-hidden="true">→</span></span>
+                </button>
+              </div>
+
+              <div class="console-links">
+                <button type="button" class="text-btn resume-btn" id="resumeBtn" hidden data-i18n="chooser.resume">Resume current run</button>
+              </div>
+            </div>
+
+            <div class="console-foot">
+              <span class="hazard-line" aria-hidden="true"></span>
+              <span class="console-foot-text" data-i18n="chooser.note">Same physics · same speech · same aftermath</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-loading" id="stageLoading" hidden>
+          <div class="loader-ring" aria-hidden="true"></div>
+          <p class="loader-title" data-i18n="game.loading3d">Building the glass chamber…</p>
+          <p class="loader-sub" data-i18n="game.loading3dSub">Loading the 3D engine (about 2 MB, cached after the first visit).</p>
+        </div>
+
+        <div class="stage-error" id="stageError" hidden role="alert">
+          <span class="error-mark" aria-hidden="true">!</span>
+          <h2 id="stageErrorTitle" data-i18n="game.err.title">3D could not start</h2>
+          <p id="stageErrorBody" data-i18n="game.err.body">This browser or device did not provide a usable WebGL context. You can keep playing the same experiment in 2D.</p>
+          <div class="error-actions">
+            <button type="button" class="btn primary" id="retry2d" data-i18n="game.err.retry">Play in 2D instead</button>
+            <button type="button" class="btn" id="errModeSelect" data-i18n="game.err.menu">Back to mode select</button>
+          </div>
+        </div>
+
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+
+      <aside class="panel" id="panel" aria-label="Experiment controls" data-i18n-aria="game.panelAria">
+        <div class="panel-section controls">
+          <div class="btn-row">
+            <button type="button" class="btn action" id="btnAdd" aria-label="Add a ball" data-i18n-aria="game.addAria">
+              <span data-i18n="game.add">+ Ball</span>
+            </button>
+            <button type="button" class="btn primary" id="btnPress" aria-label="Start pressing down" data-i18n-aria="game.pressAria">
+              <span class="btn-ic" aria-hidden="true">↓</span><span data-i18n="game.press">Press</span>
+            </button>
+            <button type="button" class="btn action" id="btnLift" aria-label="Lift the press" data-i18n-aria="game.liftAria">
+              <span class="btn-ic" aria-hidden="true">↑</span><span data-i18n="game.lift">Lift</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-head">
+            <span data-i18n="game.depth">Press depth</span>
+            <span class="readout" id="sliderVal">0%</span>
+          </div>
+          <input type="range" id="pressSlider" min="0" max="1000" step="1" value="0"
+                 aria-label="Manual press depth" data-i18n-aria="game.sliderAria" />
+        </div>
+
+        <div class="panel-section">
+          <div class="section-head"><span data-i18n="game.speed">Speed</span></div>
+          <div class="seg" id="speedSeg" role="group">
+            <button type="button" data-speed="slow" data-i18n="game.slow">Slow</button>
+            <button type="button" data-speed="normal" class="active" data-i18n="game.normal">Normal</button>
+            <button type="button" data-speed="fast" data-i18n="game.fast">Fast</button>
+          </div>
+        </div>
+
+        <div class="panel-section telemetry">
+          <div class="tele"><span data-i18n="game.balls">Balls</span><strong id="ballCount">1 / 12</strong></div>
+          <div class="tele"><span data-i18n="game.pressure">Pressure</span><strong id="pressureVal">0%</strong></div>
+          <div class="meter"><i id="pressureBar"></i></div>
+          <div class="tele"><span data-i18n="game.blood">Blood level</span><strong id="bloodVal">0%</strong></div>
+          <div class="meter blood"><i id="bloodBar"></i></div>
+        </div>
+
+        <p class="panel-hint" id="panelHint"></p>
+      </aside>
+    </div>
+  </section>
+
+  <p class="sr-only" id="liveRegion" aria-live="polite"></p>
+</div>
+
+<noscript>
+  <div class="noscript">This experiment needs JavaScript enabled.</div>
+</noscript>
+
+<script src="./js/i18n.js" defer></script>
+<script src="./js/audio.js" defer></script>
+<script src="./js/sim.js" defer></script>
+<script src="./js/paint.js" defer></script>
+<script src="./js/game2d.js" defer></script>
+<script src="./js/game3d.js" defer></script>
+<script src="./js/app.js" defer></script>
+</body>
+</html>

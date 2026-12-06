@@ -1,0 +1,11 @@
+{
+  "name": { "en": "Ball Hydraulic Press", "zh": "小球液压机" },
+  "desc": {
+    "en": "A multi-ball hydraulic-press sandbox with a flat 2D lab and a transparent 3D glass chamber. Up to 12 anxious balls, three press speeds, a manual slider, nine kinds of injuries and 167 bilingual lines.",
+    "zh": "多球液压机沙盒，包含平面 2D 实验室与透明 3D 玻璃防护舱。最多 12 颗焦虑小球、三档压力速度、手动滑块、9 种伤势和 167 句中英台词。"
+  },
+  "tags": ["Canvas", "Three.js", "gore", "WebGL", "Sandbox"],
+  "category": "game",
+  "color": ["#34d399", "#3b82f6"],
+  "order": 11
+}
